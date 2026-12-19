@@ -1,0 +1,62 @@
+name: 'Tenet review'
+description: >-
+  Posts living context for a pull request — which personas and journey stages the changed
+  files map to in tenet.json — and, when a preview URL is available, appends a Tenet
+  review of it. Informational by default: it never fails the build unless this repo's own
+  tenet.json opted a rulebook into "fail", or the workflow sets fail-on.
+author: 'Enspirit'
+branding:
+  icon: 'compass'
+  color: 'orange'
+
+inputs:
+  tenet-api-url:
+    description: 'Base URL of your Tenet deployment.'
+    required: false
+    default: 'https://tenet.enspirit.us'
+  preview-url:
+    description: >-
+      A live preview URL to run `tenet review` against. If omitted, the action looks for
+      one on the pull request's own deployment statuses (the same signal a Vercel/Netlify/
+      Amplify deploy publishes) — set this explicitly if your host does not.
+    required: false
+  github-token:
+    description: >-
+      Token used to list the PR's changed files and to post/update the summary comment.
+      Defaults to the job's own GITHUB_TOKEN, which is enough — this action never needs a
+      personal access token for GitHub.
+    required: false
+    default: ${{ github.token }}
+
+  fail-on:
+    description: >-
+      Fail the check when the preview review has a finding at or above this severity: high,
+      medium or low (medium also fails on high). Empty (the default) only reports. It never
+      fails because Tenet was unreachable, and it is separate from the tenet.json "fail"
+      rulebooks, which keep working as before.
+    required: false
+    default: ''
+
+  prototype-id:
+    description: >-
+      The Tenet prototype this repository's previews belong to (its id from the prototype page). With it set, each preview deploy is reported to
+      Tenet as a waiting preview (one slot per branch; it is NOT a version), and a pull-request comment that starts with `/tenet version` keeps
+      the newest preview as a version. Use a `ci`-scoped token in TENET_TOKEN. Run the Action on `pull_request`, `deployment_status` and
+      `issue_comment` (types: created).
+    required: false
+  workspace-id:
+    description: >-
+      The Tenet workspace, for `/tenet version`. Defaults to the "workspace" in tenet.json.
+    required: false
+
+outputs:
+  comment-url:
+    description: 'URL of the comment this run posted or updated.'
+  failed-rulebooks:
+    description: >-
+      Comma-separated ids of the tenet.json "fail" rulebooks that had findings on the
+      preview (empty when the run passed, including when it never had a preview to check).
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

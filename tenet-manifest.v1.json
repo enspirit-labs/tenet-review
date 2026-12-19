@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tenet.enspirit.dev/schemas/tenet-manifest.v1.json",
+  "title": "Tenet manifest (v1)",
+  "description": "A small checked-in file (tenet.json) that points a repo at Tenet — living context for the team and their agents, not a copy of research. It carries IDs and glob patterns ONLY, the same shape an OpenAPI pointer or CODEOWNERS file carries: never a persona's name, a research finding, or any other free text. Validate a manifest against this shape with POST /api/manifest/validate before trusting it — that endpoint also reports which referenced ids are stale (an archived/missing persona, a removed journey stage, a rulebook this workspace never adopted).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["workspace"],
+  "properties": {
+    "workspace": {
+      "$ref": "#/$defs/uuid",
+      "description": "The Tenet workspace this manifest points at."
+    },
+    "routes": {
+      "type": "array",
+      "description": "URL routes in this repo, matched to who they're for and what governs them.",
+      "items": { "$ref": "#/$defs/routeEntry" },
+      "default": []
+    },
+    "components": {
+      "type": "array",
+      "description": "Source-level components, matched to their Storybook story and (optionally) who they're for.",
+      "items": { "$ref": "#/$defs/componentEntry" },
+      "default": []
+    },
+    "fail": {
+      "$ref": "#/$defs/failBlock",
+      "description": "Opt-in build gates. Absent (or an empty list) means fully inform-only — the default, and the only behavior this schema requires of a caller. Listing a rulebook here is a deliberate choice by the repo's own owners to fail their OWN build on it; nothing in Tenet turns this on for them."
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      "description": "A Tenet-issued id. Never a name — see the guardrail in the top-level description."
+    },
+    "glob": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "A path glob (e.g. \"src/invoices/**\"), not prose. Validated for length only here; POST /api/manifest/validate applies the no-free-text guardrail."
+    },
+    "storyId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(--[a-z0-9]+(-[a-z0-9]+)*)?$",
+      "maxLength": 200,
+      "description": "A Storybook story id, e.g. \"invoice--default\" — Storybook's own kebab-case \"component--variant\" convention, an identifier rather than a description."
+    },
+    "routeEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match"],
+      "dependentRequired": {
+        "stage": ["persona"]
+      },
+      "properties": {
+        "match": { "$ref": "#/$defs/glob" },
+        "persona": { "$ref": "#/$defs/uuid" },
+        "stage": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "description": "A journey stage id: an opaque handle (a UUID for a step made now; older steps keep the id they were given, which may be a short slug), at most 64 characters, that never changes when the step is renamed or moved (TNT-426). It is unique only WITHIN a journey, so this always accompanies \"persona\": the pair names one stage of that persona's journey."
+        },
+        "rulebooks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/uuid" },
+          "default": []
+        }
+      }
+    },
+    "componentEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match"],
+      "properties": {
+        "match": { "$ref": "#/$defs/glob" },
+        "story": { "$ref": "#/$defs/storyId" },
+        "persona": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "failBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rulebooks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/uuid" },
+          "default": []
+        }
+      }
+    }
+  }
+}
