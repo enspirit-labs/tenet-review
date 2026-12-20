@@ -1,9 +1,5 @@
 name: 'Tenet review'
-description: >-
-  Posts living context for a pull request — which personas and journey stages the changed
-  files map to in tenet.json — and, when a preview URL is available, appends a Tenet
-  review of it. Informational by default: it never fails the build unless this repo's own
-  tenet.json opted a rulebook into "fail", or the workflow sets fail-on.
+description: 'Comments on a pull request with the personas and journey stages it touches, plus a Tenet review of its preview.'
 author: 'Enspirit'
 branding:
   icon: 'compass'
